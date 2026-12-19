@@ -13,6 +13,8 @@
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700&family=Crimson+Pro:ital,wght@0,300;0,400;0,600;1,400&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
 <!-- D3.js for rendering high-fidelity map shapes -->
 <script src="d3.v7.min.js"></script>
+<!-- State boundaries, kept in this project so the map needs no outside site -->
+<script src="india-states.js"></script>
 <style>
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
 :root{
@@ -597,6 +599,7 @@ body{
     </div>
     <div id="panel-inner"></div>
     <p class="hj-help" style="margin:10px 12px;font-size:.8rem"><a href="https://hamsajaisal.com/support/?project=india-map-for-vi" target="_blank" rel="noopener" style="color:var(--gold-light);font-weight:700;text-decoration:underline">❓ <span lang="ml">സംശയം ചോദിക്കാം</span> / Ask a question or report a problem</a></p>
+    <p style="margin:0 12px 10px;font-size:.75rem;color:var(--aged)">Map boundaries: <a href="https://github.com/datameet/maps" target="_blank" rel="noopener" style="color:var(--gold-light)">DataMeet India community</a>, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener" style="color:var(--gold-light)">CC BY 4.0</a>, simplified</p>
   </nav>
 
   <main id="map-area" tabindex="0" role="application" aria-label="India political map">
@@ -785,33 +788,29 @@ const normMap = {
     "westbengal": "WB", "andamanandnicobar": "AN", "andamanandnicobarisland": "AN", 
     "chandigarh": "CH", "dadraandnagarhaveli": "DN", "damananddiu": "DN", 
     "delhi": "DL", "nctofdelhi": "DL", "jammuandkashmir": "JK", "ladakh": "LA", 
-    "lakshadweep": "LD", "puducherry": "PY", "pondicherry": "PY"
+    "lakshadweep": "LD", "puducherry": "PY", "pondicherry": "PY",
+    // names as written in india-states.js
+    "jammukashmir": "JK", "andamannicobar": "AN", "dadraandnagarhavelianddamananddiu": "DN"
 };
 
 // ─── D3.JS MAP RENDERER ──────────────────────────────────────────────────────
 async function initHighFidelityMap() {
     try {
-        // Fetch an open-source, highly accurate India geojson using D3
-        const geoURL = "https://raw.githubusercontent.com/geohacker/india/master/state/india_telengana.geojson";
-        const response = await fetch(geoURL);
-        const geoData = await response.json();
+        const geoData = INDIA_STATES; // from india-states.js
 
         const svg = d3.select("#map-svg");
         const mapGroup = d3.select("#map-g");
         
         // Dynamically scale mapping to our viewBox (1000x1000)
-        const projection = d3.geoMercator().fitSize([900, 950], geoData);
-        // Tweak mapping slightly towards center
-        projection.translate([projection.translate()[0] + 50, projection.translate()[1] + 15]);
+        const projection = d3.geoMercator().fitSize([900, 910], geoData);
+        // Move the map towards the centre, below the status message
+        projection.translate([projection.translate()[0] + 50, projection.translate()[1] + 55]);
         const pathGen = d3.geoPath().projection(projection);
 
         geoData.features.forEach(feat => {
             const rawName = feat.properties.NAME_1 || feat.properties.st_nm || feat.properties.name || "";
             const norm = rawName.toLowerCase().replace(/[^a-z]/g, '');
             let stId = normMap[norm];
-
-            // Older GeoJSONs package Ladakh inside JK; handle gracefully if needed.
-            if(norm === "jammuandkashmir") stId = "JK"; 
 
             if (stId && stateMap[stId]) {
                 const sData = stateMap[stId];
@@ -856,7 +855,7 @@ async function initHighFidelityMap() {
 
     } catch (error) {
         console.error("Map rendering failed:", error);
-        byId("loading-indicator").innerHTML = "⚠️ Could not connect to geographical data provider.<br>Please check your internet connection.";
+        byId("loading-indicator").innerHTML = "⚠️ The map could not be loaded.<br>Please check your internet connection and reload the page.";
     }
 }
 
